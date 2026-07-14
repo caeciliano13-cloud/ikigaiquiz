@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="En interaktiv quiz om ikigai, mening og næste skridt i hverdagen.">
+  <title>Hvad kalder dit liv på lige nu?</title>
+  <style>
+    /* Farver og grundindstillinger kan ændres samlet her. */
+    :root {
+      --green-950: #173c32;
+      --green-800: #245b49;
+      --green-600: #3f8065;
+      --green-100: #dfece5;
+      --green-50: #f1f7f3;
+      --orange: #df7d36;
+      --orange-dark: #bd5c1c;
+      --orange-soft: #fff0e4;
+      --ink: #24302b;
+      --muted: #66736d;
+      --paper: #fffefb;
+      --line: #dce5df;
+      --shadow: 0 20px 60px rgba(23, 60, 50, 0.13);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 12%, rgba(223,125,54,.13), transparent 24rem),
+        radial-gradient(circle at 92% 85%, rgba(63,128,101,.18), transparent 26rem),
+        #edf4ef;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(100% - 32px, 820px);
+      margin: 0 auto;
+      padding: 32px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      color: var(--green-950);
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 50% 50% 48% 52%;
+      color: white;
+      background: var(--green-800);
+      transform: rotate(-5deg);
+      box-shadow: 8px 7px 0 var(--orange-soft);
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(26px, 5vw, 52px);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: var(--radius);
+      background: rgba(255,254,251,.96);
+      box-shadow: var(--shadow);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 6px;
+      background: linear-gradient(90deg, var(--green-600) 0 72%, var(--orange) 72%);
+    }
+
+    h1, h2, h3 { color: var(--green-950); line-height: 1.14; }
+    h1 { margin: 0 0 18px; font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: -.045em; }
+    h2 { margin: 0 0 18px; font-size: clamp(1.65rem, 4vw, 2.35rem); letter-spacing: -.025em; }
+    h3 { margin: 30px 0 10px; font-size: 1.2rem; }
+    p { margin: 0 0 16px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      color: var(--orange-dark);
+      font-size: .79rem;
+      font-weight: 800;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+    }
+
+    .lead { max-width: 65ch; font-size: clamp(1.05rem, 2.4vw, 1.22rem); color: #405149; }
+
+    .quiet-note {
+      margin: 25px 0;
+      padding: 16px 18px;
+      border-left: 4px solid var(--orange);
+      border-radius: 0 14px 14px 0;
+      background: var(--orange-soft);
+    }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+    .btn {
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 750;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .btn:hover { transform: translateY(-2px); }
+    .btn:focus-visible, .answer:focus-visible { outline: 3px solid rgba(223,125,54,.45); outline-offset: 3px; }
+    .btn-primary { color: white; background: var(--green-800); box-shadow: 0 8px 22px rgba(36,91,73,.22); }
+    .btn-primary:hover { background: var(--green-950); }
+    .btn-secondary { color: var(--green-950); background: var(--green-100); }
+    .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .quiz-top { margin-bottom: 28px; }
+    .progress-copy { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--muted); font-size: .88rem; font-weight: 700; }
+    .progress-track { overflow: hidden; height: 9px; border-radius: 999px; background: var(--green-100); }
+    .progress-bar { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--green-600), var(--orange)); transition: width .35s ease; }
+
+    .answers { display: grid; gap: 12px; margin-top: 25px; }
+    .answer {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      align-items: start;
+      gap: 12px;
+      width: 100%;
+      padding: 15px 17px;
+      color: var(--ink);
+      text-align: left;
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      cursor: pointer;
+      transition: border .17s ease, background .17s ease, transform .17s ease;
+    }
+
+    .answer:hover { transform: translateY(-1px); border-color: var(--green-600); background: var(--green-50); }
+    .answer.selected { border-color: var(--green-800); background: var(--green-50); box-shadow: 0 0 0 3px rgba(63,128,101,.12); }
+    .answer.dimmed { opacity: .62; }
+    .answer-letter { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--green-950); background: var(--green-100); font-weight: 850; }
+    .answer.selected .answer-letter { color: white; background: var(--green-800); }
+
+    .feedback {
+      display: none;
+      margin-top: 22px;
+      padding: 18px 20px;
+      border: 1px solid #f4c7a6;
+      border-radius: 16px;
+      background: var(--orange-soft);
+      animation: rise .25s ease both;
+    }
+    .feedback.visible { display: block; }
+    .feedback strong { display: block; margin-bottom: 5px; color: var(--orange-dark); }
+
+    .result-score {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 4px 0 22px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      color: var(--green-950);
+      background: var(--green-100);
+      font-weight: 750;
+    }
+    .result-score span { font-size: 1.5rem; }
+
+    .result-intro { font-size: 1.08rem; }
+    .result-highlight { margin: 23px 0; padding: 20px; border-radius: 18px; color: white; background: var(--green-800); }
+
+    .recommendations { display: grid; gap: 12px; margin: 18px 0 30px; padding: 0; list-style: none; counter-reset: rec; }
+    .recommendations li { position: relative; padding: 16px 17px 16px 56px; border: 1px solid var(--line); border-radius: 15px; background: white; counter-increment: rec; }
+    .recommendations li::before { content: counter(rec); position: absolute; top: 15px; left: 16px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: white; background: var(--orange); font-weight: 800; }
+
+    .prompt-box { margin-top: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--green-50); white-space: pre-wrap; font-size: .93rem; }
+    .copy-status { min-height: 1.5em; margin: 8px 0 0; color: var(--green-800); font-size: .9rem; font-weight: 700; }
+    .footnote { margin-top: 24px; color: var(--muted); font-size: .82rem; text-align: center; }
+    .hidden { display: none !important; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 600px) {
+      .page { width: min(100% - 20px, 820px); padding: 14px 0 24px; }
+      .card { border-radius: 19px; }
+      .answer { grid-template-columns: 34px 1fr; padding: 13px; }
+      .button-row .btn { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">i</span><span>IKIGAI · et hverdagskompas</span></div>
+
+    <!-- Velkomstskærm -->
+    <section class="card" id="welcomeScreen">
+      <div class="eyebrow">En quiz til eftertanke</div>
+      <h1>Hvad kalder dit liv på lige nu?</h1>
+      <p class="lead">Find ud af, hvordan ikigai kan hjælpe dig med at skabe en hverdag, der føles mere som din.</p>
+      <p>Du kan mærke, at noget skal være anderledes, men du ved måske ikke præcis hvad. Eller også ved du det godt, men kan ikke få øje på, hvordan forandringen skal kunne lade sig gøre midt i arbejde, økonomi, relationer og alt det andet, et liv består af.</p>
+      <p>Ikigai handler ikke nødvendigvis om at finde én stor livsmission eller sige dit arbejde op og begynde forfra. Det handler om at opdage, hvad der giver dit liv værdi, glæde og retning, og begynde at give det lidt mere plads i din hverdag.</p>
+      <div class="quiet-note"><strong>Svar ud fra, hvordan dit liv faktisk ser ud lige nu.</strong><br>Ikke hvordan du synes, det burde se ud.</div>
+      <p>Quizzen består af 13 spørgsmål og tager cirka 6 minutter.</p>
+      <div class="button-row"><button class="btn btn-primary" id="startBtn">Begynd quizzen</button></div>
+    </section>
+
+    <!-- Her indsætter JavaScript det aktuelle spørgsmål. -->
+    <section class="card hidden" id="quizScreen" aria-live="polite">
+      <div class="quiz-top">
+        <div class="progress-copy"><span id="progressText">Spørgsmål 1 af 13</span><span id="progressPercent">8 %</span></div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+      </div>
+      <div class="eyebrow" id="questionLabel">Dit hverdagsliv</div>
+      <h2 id="questionText"></h2>
+      <div class="answers" id="answers"></div>
+      <div class="feedback" id="feedback" role="status"><strong>En tanke på vejen</strong><span id="feedbackText"></span></div>
+      <div class="button-row">
+        <button class="btn btn-secondary" id="backBtn">Tilbage</button>
+        <button class="btn btn-primary" id="nextBtn" disabled>Næste spørgsmål</button>
+      </div>
+    </section>
+
+    <!-- Resultatskærm -->
+    <section class="card hidden" id="resultScreen" aria-live="polite">
+      <div class="eyebrow">Dit resultat</div>
+      <h1 id="resultTitle"></h1>
+      <div class="result-score"><span id="scoreNumber"></span> ud af 65 point</div>
+      <div id="resultDescription" class="result-intro"></div>
+      <div class="result-highlight" id="resultMovement"></div>
+      <h3>Tre konkrete skridt herfra</h3>
+      <ol class="recommendations" id="recommendations"></ol>
+      <h3>Fortsæt samtalen med en GPT</h3>
+      <p>Kopiér prompten, og brug den i ChatGPT eller en anden GPT, hvis du vil undersøge dit resultat mere personligt.</p>
+      <div class="prompt-box" id="promptBox"></div>
+      <div class="button-row">
+        <button class="btn btn-primary" id="copyBtn">Kopiér prompten</button>
+        <button class="btn btn-secondary" id="restartBtn">Tag quizzen igen</button>
+      </div>
+      <p class="copy-status" id="copyStatus" aria-live="polite"></p>
+    </section>
+
+    <p class="footnote">Resultatet er et pejlemærke, ikke en karakter. Der findes ingen forkerte steder at begynde.</p>
+  </main>
+
+  <script>
+    // Alle spørgsmål, svar og tilbagemeldinger ligger samlet her.
+    const questions = [
+      {
+        label: "Din hverdag",
+        question: "Når du tænker på din hverdag, hvad mærker du først?",
+        answers: [
+          ["Jeg mærker mest træthed og tænker på alt det, jeg skal nå.", "Du bruger sandsynligvis meget energi på at få livet til at fungere. Før du skal finde en ny retning, kan du have brug for at få kontakt med dig selv igen."],
+          ["Jeg mærker en uro, selv om jeg ikke helt ved, hvad den handler om.", "Uro er ikke altid et tegn på, at noget er galt. Den kan også være et tegn på, at noget i dig gerne vil høres."],
+          ["Jeg får mange tanker om alt det, jeg også kunne gøre.", "Du mangler næppe muligheder. Din opgave bliver snarere at mærke, hvilke muligheder der faktisk betyder noget for dig."],
+          ["Jeg kan godt mærke, hvad jeg savner, men jeg gør ikke ret meget ved det.", "Du har allerede fået øje på en retning. Nu handler det om at gøre forandringen lille nok til, at du kan begynde."],
+          ["Jeg kan mærke både mening og nysgerrighed i dele af min hverdag.", "Du har allerede kontakt med noget af det, der giver dig liv. Læg mærke til, hvad der skaber den følelse, så du kan give det mere plads."]
+        ]
+      },
+      {
+        label: "Din livskraft",
+        question: "Hvornår føler du dig mest levende?",
+        answers: [
+          ["Det har jeg svært ved at svare på.", "Når hverdagen fylder meget, kan forbindelsen til glæde og livskraft blive svagere. Den er ikke væk, men den kan være blevet overdøvet."],
+          ["Når jeg endelig har fri og ikke skal noget.", "Dit svar peger på, at lettelse fylder mere end lyst. Det kan være værd at undersøge, hvad du har brug for at få mindre af."],
+          ["Når jeg får en ny idé eller opdager en ny mulighed.", "Nysgerrighed er en stærk livskraft hos dig. Udfordringen kan være at give én idé tid nok til at vokse."],
+          ["Når jeg gør noget, som føles vigtigt, men som jeg sjældent prioriterer.", "Du ved allerede noget om, hvor dit ikigai gemmer sig. Det mangler måske ikke retning, men tid og tilladelse."],
+          ["Når jeg bruger mig selv på en måde, der både giver energi og værdi.", "Du oplever noget centralt i ikigai: at det, du gør, både føles levende for dig og meningsfuldt i en større sammenhæng."]
+        ]
+      },
+      {
+        label: "Dit arbejdsliv",
+        question: "Hvilken sætning passer bedst på dit arbejdsliv?",
+        answers: [
+          ["Jeg kommer igennem det, men arbejdet tager mere, end det giver.", "Dit første skridt behøver ikke være at finde drømmejobbet. Det kan være at opdage, hvad der dræner dig mest."],
+          ["Jeg er dygtig til mit arbejde, men jeg kan ikke længere mærke hvorfor.", "Man kan godt lykkes med noget, man er vokset fra. Måske har dine evner fået mere plads end dine værdier."],
+          ["Jeg kan se mange andre veje, men ved ikke, hvilken jeg skal vælge.", "Flere muligheder giver ikke automatisk mere frihed. Nogle gange kræver frihed, at vi vælger noget til længe nok til at lære det at kende."],
+          ["Jeg ved nogenlunde, hvad jeg gerne vil ændre, men det føles risikabelt.", "Din tøven behøver ikke betyde, at retningen er forkert. Den kan betyde, at forandringen endnu er for stor eller ukonkret."],
+          ["Mit arbejde rummer allerede noget, jeg holder af, er god til og oplever som værdifuldt.", "Dit ikigai behøver måske ikke ligge et andet sted. Det kan handle om at forstærke det, der allerede virker."]
+        ]
+      },
+      {
+        label: "Dine idéer",
+        question: "Hvad sker der typisk, når du får en idé om at ændre noget i dit liv?",
+        answers: [
+          ["Jeg skubber den væk, fordi jeg ikke har overskud.", "Mangel på handling er ikke det samme som mangel på vilje. Du kan have brug for luft, før du har brug for en plan."],
+          ["Jeg tænker på alle dem, min beslutning vil påvirke.", "Du tager ansvar for andre. Spørgsmålet er, om du også regner dig selv med blandt de mennesker, du passer på."],
+          ["Jeg får straks tre nye idéer, som også kunne være spændende.", "Dit mulighedsblik er en gave, men det kan også holde dig i bevægelse uden at føre dig fremad."],
+          ["Jeg undersøger en masse, men bliver ved med at vente på det rigtige tidspunkt.", "Mere viden giver ikke nødvendigvis mere mod. Dit næste svar ligger måske i en lille afprøvning, ikke i mere research."],
+          ["Jeg prøver idéen af i en lille og ufarlig udgave.", "Du arbejder allerede med forandring som et eksperiment. Det gør det muligt at lære uden at skulle kende hele svaret på forhånd."]
+        ]
+      },
+      {
+        label: "Det, du holder af",
+        question: "Hvor meget plads har det, du holder af, i en almindelig uge?",
+        answers: [
+          ["Næsten ingen plads.", "Det, du elsker, er måske blevet behandlet som pynt i dit liv. Ikigai begynder ofte, når det får lov til at blive en del af hverdagen."],
+          ["Det får plads, når alt det nødvendige er ordnet.", "Problemet er, at det nødvendige sjældent bliver helt færdigt. Det meningsfulde har også brug for en plads i kalenderen."],
+          ["Det fylder meget i mine tanker, men mindre i min virkelighed.", "Du har allerede en indre forbindelse. Nu mangler den måske en ydre form."],
+          ["Jeg har skabt lidt plads, men beskytter den ikke altid.", "Du er begyndt. Næste skridt er at behandle tiden som en rigtig aftale og ikke som noget, der kan flyttes først."],
+          ["Det er en naturlig del af min uge, også når jeg har travlt.", "Du har gjort mening til en praksis og ikke kun en tanke. Det er en vigtig del af at leve sit ikigai."]
+        ]
+      },
+      {
+        label: "Dine evner",
+        question: "Hvordan har du det med dine egne evner?",
+        answers: [
+          ["Jeg har svært ved at få øje på, hvad jeg egentlig er god til.", "Det, der falder naturligt for os, kan være svært at se som en evne. Andre menneskers blik kan hjælpe dig med at opdage det."],
+          ["Jeg ved, hvad jeg er god til, men bruger det mest til at hjælpe andre.", "Dine evner er blevet nyttige, men måske ikke altid nærende. Overvej, hvordan de også kan bruges på en måde, der giver dig noget tilbage."],
+          ["Jeg er god til mange forskellige ting, og det gør valget svært.", "Du behøver ikke reducere dig selv til én evne. Spørgsmålet er, hvilke evner der hører naturligt sammen i dit liv."],
+          ["Jeg kan mærke, hvilke sider af mig jeg gerne vil bruge mere.", "Du har et vigtigt spor. Se efter én konkret situation, hvor den side af dig kan få mere plads."],
+          ["Jeg bruger ofte mine evner på en måde, der føles rigtig for mig.", "Når evner, glæde og værdi mødes, opstår der ofte en stærk oplevelse af mening."]
+        ]
+      },
+      {
+        label: "Tryghed og forandring",
+        question: "Hvad betyder tryghed for dig, når du overvejer en forandring?",
+        answers: [
+          ["At alt helst skal blive, som det er, fordi jeg ikke kan rumme mere usikkerhed.", "Dit behov for stabilitet giver mening. For dig skal forandring sandsynligvis begynde med at skabe mere fast grund under fødderne."],
+          ["At andre omkring mig har det godt med det, jeg vælger.", "Fællesskab betyder meget for dig, men en beslutning kan godt være kærlig, selv om andre skal vænne sig til den."],
+          ["At jeg holder flere muligheder åbne så længe som muligt.", "Åbne muligheder kan føles trygge, men de kan også forhindre dig i at erfare, hvad der faktisk virker."],
+          ["At jeg har en god plan, før jeg tager det første skridt.", "En plan kan hjælpe, men den kan ikke fjerne al usikkerhed. Noget bliver først tydeligt, når du går."],
+          ["At jeg kan prøve noget af uden at sætte hele mit liv på spil.", "Du ser tryghed som mulighed for at eksperimentere. Det er et stærkt udgangspunkt for bæredygtig forandring."]
+        ]
+      },
+      {
+        label: "De små glæder",
+        question: "Hvilken rolle spiller de små glæder i dit liv?",
+        answers: [
+          ["Jeg opdager dem sjældent, fordi mit hoved er et andet sted.", "Ikigai kan begynde meget mindre, end vi tror. En smag, en samtale eller et øjebliks ro kan være en dør tilbage til dig selv."],
+          ["Jeg nyder dem, men får ofte dårlig samvittighed over ikke at være produktiv.", "Glæde behøver ikke gøre sig fortjent til sin plads. Det, der nærer dig, er ikke spildtid."],
+          ["Jeg samler på mange ting, jeg gerne vil opleve, men får ikke altid gjort dem.", "Din nysgerrighed er levende. Vælg én lille glæde, som skal ud af hovedet og ind i ugen."],
+          ["Jeg er blevet bedre til at lægge mærke til det, der gør en almindelig dag god.", "Du er allerede i kontakt med den hverdagslige side af ikigai. Den kan blive et fundament for større valg."],
+          ["De små glæder er en vigtig del af den måde, jeg indretter mit liv på.", "Du ved, at mening ikke kun findes ved målstregen. Den findes også i måden, du lever dagen på."]
+        ]
+      },
+      {
+        label: "Det vigtige",
+        question: "Når du spørger dig selv, hvad der er vigtigt, hvad sker der så?",
+        answers: [
+          ["Jeg kan ikke rigtig mærke svaret.", "Du behøver ikke presse et svar frem. Begynd med at lægge mærke til det, der giver henholdsvis energi og modstand."],
+          ["Jeg kommer hurtigt til at tænke på, hvad jeg bør svare.", "“Bør” kan lyde så højt, at din egen stemme bliver svær at høre. Prøv at spørge, hvad der føles sandt, før du spørger, hvad der er fornuftigt."],
+          ["Jeg får så mange svar, at jeg ikke ved, hvilket jeg skal følge.", "Du behøver ikke finde det perfekte svar. Du kan vælge det spor, der føles mest levende lige nu."],
+          ["Jeg kender svaret, men bliver usikker på, om det er realistisk.", "Noget behøver ikke kunne blive hele dit liv for at få en reel plads i det."],
+          ["Jeg bruger svaret til at vælge noget til og andet fra.", "Værdier bliver først levende, når de får konsekvenser. Du bruger allerede dit indre kompas aktivt."]
+        ]
+      },
+      {
+        label: "Dit bidrag",
+        question: "Hvordan reagerer du på tanken om at bidrage til noget større end dig selv?",
+        answers: [
+          ["Jeg har mest brug for at få mit eget liv til at hænge sammen først.", "Det er svært at give fra et sted, der allerede er tømt. At tage dit eget liv alvorligt kan være begyndelsen på dit bidrag."],
+          ["Jeg bidrager meget, men glemmer nogle gange mig selv undervejs.", "Dit bidrag skal ikke koste forbindelsen til dig selv. Et bæredygtigt ikigai nærer både dig og andre."],
+          ["Jeg kan se mange problemer, jeg gerne ville være med til at løse.", "Dit engagement er stort. Vælg et område, hvor din energi og dine evner faktisk kan få fodfæste."],
+          ["Jeg mærker et bestemt område, som kalder på mig.", "Et kald behøver ikke komme som et lyn. Det kan være en vedvarende interesse, du bliver ved med at vende tilbage til."],
+          ["Jeg oplever allerede, at noget af det, jeg gør, har værdi for andre.", "Du har forbindelse mellem dit eget liv og en større sammenhæng. Pas på, at bidraget også bliver ved med at give dig liv."]
+        ]
+      },
+      {
+        label: "Det, der holder dig tilbage",
+        question: "Hvad gør det sværest for dig at ændre retning?",
+        answers: [
+          ["Jeg er for træt til at overskue det.", "Du har måske ikke brug for et nyt mål endnu. Du har brug for at få lidt af din energi tilbage."],
+          ["Jeg er bange for at skuffe andre eller svigte mit ansvar.", "Forandring er ikke nødvendigvis et farvel til ansvar. Det kan være en ny måde at tage ansvar for både dig selv og andre."],
+          ["Jeg ved ikke, hvilken af mine mange retninger der er den rigtige.", "Du kan ikke tænke dig frem til al klarhed. Nogle svar skal leves frem."],
+          ["Jeg er bange for at vælge forkert og miste det, jeg har.", "Du er måske ikke bange for forandringen, men for tabet. Derfor skal dit næste skridt ikke kræve, at du slipper alt det kendte."],
+          ["Jeg kan godt ændre retning, hvis jeg gør det i små, bevidste skridt.", "Du har forstået, at en ny retning kan bygges, mens du stadig står på den gamle vej."]
+        ]
+      },
+      {
+        label: "Din tid",
+        question: "Hvis du fik tre ekstra timer om ugen helt til dig selv, hvad ville du gøre?",
+        answers: [
+          ["Jeg ville nok bruge dem på at hvile eller indhente det forsømte.", "Dit svar fortæller, at du mangler luft. Det er vigtig viden, ikke et forkert svar."],
+          ["Jeg ville være i tvivl om, hvorvidt jeg måtte bruge tiden på mig selv.", "Du kan have lært, at din tid først er værdifuld, når den er nyttig for andre. Ikigai inviterer dig til også at regne dit eget liv med."],
+          ["Jeg ville have svært ved at vælge mellem alt det, jeg har lyst til.", "Begrænsningen er ikke din mangel på lyst. Det er kunsten at vælge én dør uden at opleve, at alle de andre forsvinder."],
+          ["Jeg ved godt, hvad jeg ville bruge tiden på.", "Dit svar ligger allerede i dig. Overvej, om du behøver vente på tre ledige timer, eller om du kan begynde med 15 minutter."],
+          ["Jeg ville fortsætte noget, jeg allerede er begyndt at give plads.", "Du har omsat længsel til handling. Nu handler det om rytme, så det nye kan få rødder."]
+        ]
+      },
+      {
+        label: "Dit næste skridt",
+        question: "Hvilken forandring er du mest klar til lige nu?",
+        answers: [
+          ["At stoppe op og opdage, hvordan jeg egentlig har det.", "Det er ikke et lille skridt. Man kan først ændre et liv, man er kommet i kontakt med."],
+          ["At give mine egne behov samme alvor som andres.", "Du behøver ikke vælge mellem dig selv og fællesskabet. Et mere sandt ja kræver også mulighed for at sige nej."],
+          ["At vælge ét spor og undersøge det ordentligt.", "Dit næste skridt er ikke at lukke livet ned, men at give én mulighed ro nok til at vise, hvad den rummer."],
+          ["At afprøve en længsel uden at ændre hele mit liv på én gang.", "Et forsøg kan give dig mere ærlig viden end endnu en måned med overvejelser."],
+          ["At gøre det, der giver mening, til en mere stabil del af min hverdag.", "Din opgave er ikke primært at finde dit ikigai, men at blive ved med at vælge det."]
+        ]
+      }
+    ];
+
+    // De fem resultatprofiler vælges ud fra den samlede score.
+    const results = [
+      {
+        min: 13, max: 25,
+        title: "Dit kompas er blevet stille",
+        description: `<p>Du har sandsynligvis brugt meget af din energi på at få hverdagen til at fungere. Derfor kan spørgsmål om passion, formål og livsretning næsten føles som endnu en opgave, du burde kunne løse.</p><p>Dit ikigai er ikke væk. Forbindelsen til det er bare blevet svagere, fordi pligter, træthed eller bekymringer fylder mere.</p>`,
+        movement: "Du skal ikke begynde med at finde dit livs store formål. Du skal begynde med at opdage, hvad der giver dig en lille smule mere liv.",
+        recommendations: [
+          "Skriv hver aften én ting ned, som gav dig energi, og én ting, som tog energi. Gør det i syv dage uden at analysere svarene.",
+          "Skab 15 minutter uden skærm, krav og praktiske opgaver tre gange i den kommende uge. Brug tiden på noget, der føles rart, ikke nyttigt.",
+          "Fortæl ét menneske, du stoler på, at du længes efter en forandring. Du behøver ikke vide hvilken."
+        ]
+      },
+      {
+        min: 26, max: 37,
+        title: "Du bærer mere, end du mærker",
+        description: `<p>Du er sandsynligvis god til at tage ansvar, få ting til at fungere og være noget for andre. Du kan også have bygget en hverdag, som ser rigtig ud udefra, men som ikke længere føles helt rigtig indefra.</p><p>Dit ikigai handler i første omgang om retten til at være dig. Ikke på bekostning af andre, men som en del af det liv, du allerede passer så godt på.</p>`,
+        movement: "Din bevægelse går fra “Hvad har de andre brug for?” til også at spørge: “Hvad har jeg brug for for at kunne være levende her?”",
+        recommendations: [
+          "Vælg én tilbagevendende opgave, du kan gøre mindre grundigt, dele med nogen eller helt stoppe med.",
+          "Sæt 30 minutter i kalenderen hver uge, som ikke må bruges på at være nyttig for andre.",
+          "Øv dig i at sige: “Jeg vil gerne tænke over det,” før du svarer ja til nye opgaver eller aftaler."
+        ]
+      },
+      {
+        min: 38, max: 48,
+        title: "Du står i et landskab af muligheder",
+        description: `<p>Du kan sandsynligvis mærke mange interesser, evner og mulige veje. Det er ikke mangel på inspiration, der holder dig tilbage. Det er snarere, at hver beslutning også føles som et fravalg.</p><p>Dit ikigai behøver ikke være én smal vej resten af livet. Det kan være en rød tråd, der forbinder flere sider af dig. Din opgave er derfor ikke at skære dele af dig væk, men at opdage, hvad dine forskellige interesser har til fælles.</p>`,
+        movement: "Din næste bevægelse er at gå fra muligheder til erfaring.",
+        recommendations: [
+          "Skriv dine fem vigtigste interesser ned, og spørg: “Hvad giver de mig mulighed for at opleve, skabe eller bidrage med?” Se efter den fælles tråd.",
+          "Vælg ét spor, som du undersøger i 30 dage. Du vælger ikke for livet, men for længe nok til at lære noget.",
+          "Lav en “ikke nu”-liste til de øvrige idéer. Så siger du ikke farvel til dem, men beskytter det, du har valgt."
+        ]
+      },
+      {
+        min: 49, max: 58,
+        title: "Du står på tærsklen",
+        description: `<p>Du kan allerede mærke en retning, men en del af dig venter stadig på mere sikkerhed, mere tid eller en plan uden risiko. Det er forståeligt, for forandring handler ikke kun om det nye, du ønsker. Den handler også om det, du er bange for at miste.</p><p>Du har sandsynligvis ikke brug for flere store erkendelser. Du har brug for en lille virkelig erfaring, som kan vise dig, hvad der sker, når du følger det, der kalder.</p>`,
+        movement: "Dit næste skridt skal være tydeligt nok til at kunne mærkes, men lille nok til at kunne gennemføres.",
+        recommendations: [
+          "Beskriv din længsel som et eksperiment: “I de næste fire uger vil jeg undersøge, hvad der sker, når jeg…”",
+          "Afsæt en fast tid hver uge til eksperimentet. Begynd gerne med 15 minutter, hvis det gør forskellen mellem tanke og handling.",
+          "Skriv både det, du håber at vinde, og det, du er bange for at miste. Så bliver din modstand lettere at forstå og arbejde med."
+        ]
+      },
+      {
+        min: 59, max: 65,
+        title: "Du er ved at bygge et liv, der passer til dig",
+        description: `<p>Du har allerede kontakt med meget af det, der giver dig glæde, mening og retning. Du ser sandsynligvis ikke ikigai som ét endeligt svar, men som noget, der bliver til gennem den måde, du lever og vælger på.</p><p>Din udfordring kan være, at det meningsfulde igen bliver presset ud, når livet bliver travlt. Derfor handler din næste bevægelse om rytme og forankring.</p>`,
+        movement: "Ikigai er ikke kun noget, du finder. Det er noget, du beskytter, justerer og lever.",
+        recommendations: [
+          "Identificér de tre aktiviteter eller relationer, der tydeligst giver dig glæde, engagement og mening. Giv dem faste pladser i din måned.",
+          "Lav et månedligt ikigai-eftersyn: Hvad gav mig liv? Hvad gav værdi? Hvad skal have mere eller mindre plads?",
+          "Vælg én måde, hvorpå dit ikigai kan komme andre til gode, uden at du bruger mere af dig selv, end du kan holde til."
+        ]
+      }
+    ];
+
+    let currentQuestion = 0;
+    let selections = Array(questions.length).fill(null);
+
+    const welcomeScreen = document.getElementById("welcomeScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const answersEl = document.getElementById("answers");
+    const feedbackEl = document.getElementById("feedback");
+    const nextBtn = document.getElementById("nextBtn");
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      welcomeScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    function renderQuestion() {
+      const item = questions[currentQuestion];
+      const selected = selections[currentQuestion];
+      const percent = Math.round(((currentQuestion + 1) / questions.length) * 100);
+
+      document.getElementById("questionLabel").textContent = item.label;
+      document.getElementById("questionText").textContent = item.question;
+      document.getElementById("progressText").textContent = `Spørgsmål ${currentQuestion + 1} af ${questions.length}`;
+      document.getElementById("progressPercent").textContent = `${percent} %`;
+      document.getElementById("progressBar").style.width = `${percent}%`;
+      document.getElementById("backBtn").style.visibility = currentQuestion === 0 ? "hidden" : "visible";
+      nextBtn.textContent = currentQuestion === questions.length - 1 ? "Se mit resultat" : "Næste spørgsmål";
+      nextBtn.disabled = selected === null;
+
+      answersEl.innerHTML = "";
+      item.answers.forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "answer";
+        button.setAttribute("aria-pressed", selected === index ? "true" : "false");
+        button.innerHTML = `<span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${answer[0]}</span>`;
+        if (selected === index) button.classList.add("selected");
+        if (selected !== null && selected !== index) button.classList.add("dimmed");
+        button.addEventListener("click", () => selectAnswer(index));
+        answersEl.appendChild(button);
+      });
+
+      if (selected !== null) showFeedback(item.answers[selected][1]);
+      else feedbackEl.classList.remove("visible");
+    }
+
+    function selectAnswer(index) {
+      selections[currentQuestion] = index;
+      renderQuestion();
+      nextBtn.focus({ preventScroll: true });
+    }
+
+    function showFeedback(text) {
+      document.getElementById("feedbackText").textContent = text;
+      feedbackEl.classList.add("visible");
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (selections[currentQuestion] === null) return;
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+        quizScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        showResult();
+      }
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuestion();
+        quizScreen.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    function showResult() {
+      const score = selections.reduce((sum, answerIndex) => sum + answerIndex + 1, 0);
+      const result = results.find(item => score >= item.min && score <= item.max);
+
+      document.getElementById("resultTitle").textContent = result.title;
+      document.getElementById("scoreNumber").textContent = score;
+      document.getElementById("resultDescription").innerHTML = result.description;
+      document.getElementById("resultMovement").textContent = result.movement;
+      document.getElementById("recommendations").innerHTML = result.recommendations.map(text => `<li>${text}</li>`).join("");
+
+      const prompt = `Jeg har taget en quiz om ikigai og fået resultatet “${result.title}” med ${score} point ud af 65.\n\nHjælp mig med at undersøge, hvad resultatet kan betyde i min hverdag. Forstå ikigai som både glæden ved de små ting, følelsen af at være levende i det, jeg gør, og oplevelsen af at bidrage til noget meningsfuldt. Det skal ikke kun handle om arbejde eller om at finde ét stort livsformål.\n\nStil mig ét spørgsmål ad gangen. Spørg konkret ind til, hvad der giver mig energi, hvad der dræner mig, hvad jeg længes efter, hvad jeg er god til, og hvad jeg er bange for at miste, hvis jeg ændrer noget.\n\nDu skal ikke skynde dig at give mig en løsning. Hjælp mig først med at opdage mønstre i mine svar. Når du forstår min situation, skal du foreslå ét lille eksperiment, jeg kan gennemføre inden for de næste syv dage uden at vende hele mit liv på hovedet.`;
+      document.getElementById("promptBox").textContent = prompt;
+
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = document.getElementById("promptBox").textContent;
+      const status = document.getElementById("copyStatus");
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Prompten er kopieret. Nu er den klar til at sætte ind i en GPT.";
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById("promptBox"));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        status.textContent = "Teksten er markeret. Tryk Ctrl+C eller Cmd+C for at kopiere den.";
+      }
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      currentQuestion = 0;
+      selections = Array(questions.length).fill(null);
+      document.getElementById("copyStatus").textContent = "";
+      resultScreen.classList.add("hidden");
+      welcomeScreen.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>
